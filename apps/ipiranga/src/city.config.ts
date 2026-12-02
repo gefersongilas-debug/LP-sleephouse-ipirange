@@ -48,3 +48,20 @@ export const cityConfig: SleepHouseRegion = {
     },
   ],
 };
+
+// Indianópolis foi solicitada somente para a LP principal.
+export const homeCityConfig: SleepHouseRegion = {
+  ...cityConfig,
+  stores: cityConfig.stores.flatMap((store) =>
+    store.name === "Sleep House Silva Bueno"
+      ? [
+          store,
+          {
+            name: "Sleep House Indianópolis",
+            address: "Av. Indianópolis, 1423 — São Paulo — SP",
+            mapQuery: "Avenida Indianópolis 1423 São Paulo",
+          },
+        ]
+      : [store],
+  ),
+};
