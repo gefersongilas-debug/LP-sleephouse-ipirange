@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { COMPANY_LEGAL, companyPhone, type SleepHouseRegion } from "./SleepHouse";
+import { sendLead } from "./lead";
 import { captureTrackingParams } from "./tracking";
 
-const TEMPUR_FORM_WEBHOOK = "https://hook.us1.make.celonis.com/0f3y9xvvji46epnlrhe1yc47gh4jqa39";
 const WHATSAPP_MESSAGE = "Olá! Quero saber mais sobre a linha Tempur e falar com um especialista da Sleep House.";
 
 const tempurFormQuestions = [
@@ -336,7 +336,7 @@ function LeadForm({ region }: { region: SleepHouseRegion }) {
     });
 
     try {
-      await fetch(TEMPUR_FORM_WEBHOOK, { method: "POST", mode: "no-cors", body });
+      await sendLead(body);
       track({ event: "lead_form_submit", form_version: "landing-page-tempur-multistep", ...answers, ...tracking });
       setStatus("success");
     } catch {

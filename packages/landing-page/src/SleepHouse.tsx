@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { sendLead } from "./lead";
 import { captureTrackingParams } from "./tracking";
 
 const MOTION = {
@@ -34,9 +35,6 @@ const MOTION = {
   },
 };
 
-const FORM_WEBHOOK = "https://hook.us1.make.celonis.com/unxj1qznxqbeaseq1ms9rb4zxnp2u4vd";
-const PMAX_FORM_WEBHOOK = "https://hook.us1.make.celonis.com/6u9g4xdmwxyo6vigqqb5ivc5q72y07ru";
-const BLACK_FRIDAY_IPIRANGA_FORM_WEBHOOK = "https://hook.us1.make.celonis.com/7lw6gkac7q9ris7szkieijonnvom9v5w";
 const LINK_TRACKING_PARAM_KEYS = [
   "utm_source",
   "utm_medium",
@@ -361,7 +359,7 @@ function MultiStepLeadForm({ region, offer, pmax = false, abVariant = false, bla
   const [tracking] = useState(() => captureTrackingParams());
   const [answers, setAnswers] = useState<Record<string, string>>(offer ? { oferta: offer } : {});
   const [step, setStep] = useState(0);
-  const [status, setStatus] = useState<"idle" | "sending">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const advanceTimerRef = useRef<number | null>(null);
   const isContactStep = step === formQuestions.length;
   const question = formQuestions[step];
@@ -386,18 +384,14 @@ function MultiStepLeadForm({ region, offer, pmax = false, abVariant = false, bla
     const body = new URLSearchParams({
       ...answers,
       cidade: region.label,
-      versao: pmax ? "landing-page-pmax" : "formulario-multistep",
+      versao: blackFriday ? "formulario-black-friday" : pmax ? "landing-page-pmax" : "formulario-multistep",
       pagina: window.location.href,
       enviado_em: new Date().toISOString(),
       ...tracking,
     });
 
     try {
-      const isPmaxIpiranga = (tracking.utm_campaign || "").toLowerCase() === "pmax_ipiranga";
-      // A Black Friday da Ipiranga sempre usa o webhook exclusivo, sem a regra condicional de PMax.
-      const targetWebhook = blackFriday ? BLACK_FRIDAY_IPIRANGA_FORM_WEBHOOK : isPmaxIpiranga ? PMAX_FORM_WEBHOOK : FORM_WEBHOOK;
-
-      await fetch(targetWebhook, { method: "POST", mode: "no-cors", body });
+      await sendLead(body);
       (window as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer?.push({
         event: "lead_form_submit",
         region: region.key,
@@ -407,7 +401,7 @@ function MultiStepLeadForm({ region, offer, pmax = false, abVariant = false, bla
       });
       window.location.assign(pmax ? "/pmax/obrigado" : abVariant ? "/ab/obrigado" : "/obrigado");
     } catch {
-      setStatus("idle");
+      setStatus("error");
     }
   };
 
@@ -453,6 +447,7 @@ function MultiStepLeadForm({ region, offer, pmax = false, abVariant = false, bla
           <button className="lp-primary-button lead-form-submit" disabled={status === "sending"} type="submit">
             <span>{status === "sending" ? "Enviando..." : "Receber minha recomendação"}</span><Arrow />
           </button>
+          {status === "error" ? <p className="lead-form-error" role="alert">Não foi possível enviar agora. Tente novamente ou fale pelo WhatsApp.</p> : null}
         </fieldset>
       )}
       {step > 0 ? <button className="lead-form-back" onClick={() => setStep((current) => current - 1)} type="button">Voltar</button> : null}
